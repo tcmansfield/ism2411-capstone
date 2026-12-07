@@ -1,4 +1,5 @@
-**Video:** [Watch my capstone video](https://youtu.be/FvZ90o4RKi4)
+# ISM2411 Capstone — IT Help Desk Tickets Analysis
+[![Capstone video](https://img.youtube.com/vi/FvZ90o4RKi4/0.jpg)](https://www.youtube.com/watch?v=FvZ90o4RKi4)
 
 ## How to run
 1. Download this repo (**Code → Download ZIP**), unzip it, and open a terminal in the `capstone_tommansfield` folder.
