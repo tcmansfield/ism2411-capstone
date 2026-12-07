@@ -46,23 +46,22 @@ print(df.isnull().sum())
 
 # ── 2. CLEAN ──────────────────────────────────────────────────
 # Standardize column names
-# Reason: lowercase names with underscores are consistent and easier to type without errors
+# Reason: uniformity in names allows easier typing and lower chance of errors
 df.columns = df.columns.str.strip().str.lower().str.replace(" ", "_")
 
 # Drop rows whose ticket ID is not a number
-# Reason: every real ticket has a numeric ID, so anything else is not a ticket
+# Reason: all tickets have ID numbers, so if it doesn't, the row is junk data
 df = df[pd.to_numeric(df["ticket_id"], errors="coerce").notna()].copy()
 df["ticket_id"] = df["ticket_id"].astype(int)
 
 # Remove exact duplicate rows
-# Reason: a ticket entered twice would inflate ticket counts, billing and SLA credits
+# Reason: duplicate tickets inflate counts
 before = len(df)
 df = df.drop_duplicates()
 print(f"Removed {before - len(df)} duplicate rows")
 
 # Parse opened_date, trying each format found in the file; junk like "TBD" becomes NaT
-# Reason: trying all three formats saves real dates that were just typed differently. Rows
-# with no usable date are kept because only the quarterly question (Q4) needs a date
+# Reason: only question 4 needs a date, so the rest of the ticket can be kept even if the date is unreadable
 raw_dates = df["opened_date"].astype("string").str.strip()
 parsed = pd.to_datetime(raw_dates, format="%Y-%m-%d", errors="coerce")
 parsed = parsed.fillna(pd.to_datetime(raw_dates, format="%m/%d/%Y", errors="coerce"))
@@ -71,7 +70,7 @@ df["opened_date"] = parsed
 print("Unreadable dates set to NaT:", df["opened_date"].isna().sum())
 
 # Convert billed_amount from text like "$1,299.00" to a number
-# Reason: text cannot be added up or compared, so billing totals would be impossible
+# Reason: strings cant be added or averaged, so they must be converted to a numeric type
 df["billed_amount"] = (
     df["billed_amount"]
     .str.replace("$", "", regex=False)
@@ -80,32 +79,32 @@ df["billed_amount"] = (
 )
 
 # Flag negative bills as SLA credits instead of deleting them
-# Reason: a negative bill is money returned to a client for slow service, which Q2 and Q4 measure
+# Reason: ensures no sla credit tickets are lost, and the negative amounts can be summed to find total credits
 df["sla_credit"] = df["billed_amount"] < 0
 
 # Remove tickets with resolution hours of 0 or less, or exactly 9999
-# Reason: a fix cannot take zero time and 9999 is a placeholder; both would distort fix times
+# Reason: eliminate distortions in fix time calculations, since 0 or negative hours are impossible, and 9999 is a placeholder for unknown
 before = len(df)
 df = df[(df["resolution_hours"] > 0) & (df["resolution_hours"] != 9999)]
 print(f"Removed {before - len(df)} rows with impossible resolution hours")
 
 # Fix category typos: spaces and capitals first, then the misspellings value_counts() shows
-# Reason: "Netwrok" and "Network" would otherwise be counted as two different categories
+# Reason: makes sure no tickets are ignored or sorted into other categories due to typos, and ensures the counts are accurate
 df["category"] = df["category"].str.strip().str.title()
 print(df["category"].value_counts())
 df["category"] = df["category"].replace({"Netwrok": "Network", "Hard Ware": "Hardware"})
 
 # Clean up spaces and capitals in the other text columns
-# Reason: the same value typed two ways would split into separate groups
+# Reason: ensures there is no split in separate groups
 for col in ["priority", "channel", "client_size"]:
     df[col] = df[col].str.strip().str.title()
 
 # Label blank channels "Unknown"
-# Reason: the rest of the ticket is still valid, so there is no need to lose the row
+# Reason: no need to lose the row if the rest of the ticket is valid
 df["channel"] = df["channel"].fillna("Unknown")
 
 # Leave blank satisfaction scores blank
-# Reason: the client gave no score, so filling one in would invent an opinion
+# Reason: dont assume score and distort data
 print("Tickets with no satisfaction score:", df["satisfaction"].isna().sum())
 
 print("Clean shape:", df.shape)
