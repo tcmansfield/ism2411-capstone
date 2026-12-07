@@ -13,6 +13,10 @@ Business Questions:
   4. Is the cost of slow service growing? How did SLA credits change
      quarter over quarter in 2025, compared with ticket volume?
 
+AI Disclosure: I chose the business questions, wrote the analysis code, made
+  the charts, wrote the report, and recorded the video myself. I used Claude
+  afterward to draft code comments and the README, check my work, and upload
+  the project to GitHub.
 """
 
 import os
